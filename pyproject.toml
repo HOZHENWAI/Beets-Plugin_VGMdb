@@ -3,13 +3,13 @@ name = "beets-vgmdb"
 version = "2.0.0"
 description = "Beets VGMdb metadata plugin and collection manager."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 dependencies = [
-    "beautifulsoup4>=4.14.3",
-    "beets>=2.8.0",
-    "lxml>=6.0.2",
-    "pathlib>=1.0.1",
-    "requests>=2.33.1",
+    "beautifulsoup4>=4.12",
+    "beets>=2.0",
+    "lxml>=5.0",
+    "requests>=2.31",
+    "vgmdb-client>=1.0",
 ]
 authors = [{name="HO ZhenWai Olivier", email="hozhenwai@gmail.com"}]
 
@@ -25,21 +25,17 @@ packages = ["beetsplug"]
 
 [dependency-groups]
 dev = [
-    "black>=26.3.1",
-    "pylint>=4.0.5",
-    "pytest>=9.0.2",
-    "pytest-cov>=7.1.0",
+    "black>=24.0",
+    "pylint>=3.0",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "tox>=4.0",
+    "tox-uv>=1.0",
 ]
 
 [tool.pytest.ini_options]
 minversion = "6.0"
-addopts = "-ra -q --cov src"
-testpaths = ["tests",]
-required_plugins = ["pytest-cov"]
-
-[tool.pytest.ini_options]
-minversion = "6.0"
-addopts = "-ra -q --cov src"
+addopts = "-ra -q --cov=beetsplug.vgmdb --cov-report=term-missing"
 testpaths = ["tests",]
 required_plugins = ["pytest-cov"]
 
