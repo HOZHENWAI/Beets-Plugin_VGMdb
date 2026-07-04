@@ -1,0 +1,49 @@
+{
+  "id": 777,
+  "link": "https://vgmdb.net/album/777",
+  "titles": {
+    "English": "Example Soundtrack",
+    "Japanese": "例のサウンドトラック",
+    "Romaji": "Rei no Soundtrack"
+  },
+  "catalog": "EXA-0001",
+  "release_date": {"year": 2003, "month": 4, "day": 22},
+  "classification": "Original Soundtrack",
+  "cover_small": null,
+  "cover_full": "https://medium-media.vgm.io/albums/77/777/777-full.jpg",
+  "discs": [
+    {
+      "number": 1,
+      "name": "Disc 1",
+      "tracks": [
+        {"titles": {"English": "Opening", "Japanese": "オープニング"}, "number": 1, "length": "1:30"},
+        {"titles": {"English": "Battle Theme"}, "number": 2, "length": "3:45"}
+      ]
+    },
+    {
+      "number": 2,
+      "name": null,
+      "tracks": [
+        {"titles": {"English": "Ending", "Romaji": "Endingu"}, "number": 1, "length": "Unknown"}
+      ]
+    }
+  ],
+  "credits": [
+    {
+      "role": "composer",
+      "role_raw": "Composed by",
+      "artists": [
+        {"names": {"English": "Taro Yamada", "Japanese": "山田太郎"}, "id": 55, "link": "https://vgmdb.net/artist/55"}
+      ]
+    },
+    {
+      "role": "arranger",
+      "role_raw": "Arranged by",
+      "artists": [
+        {"names": {"English": "Hanako Suzuki"}, "id": 56, "link": "https://vgmdb.net/artist/56"}
+      ]
+    }
+  ],
+  "notes": "1-01 Opening composed by Taro Yamada",
+  "release_event": null
+}
