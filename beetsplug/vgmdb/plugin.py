@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from beets import config as beets_config
 from beets import ui
-from beets.ui.commands import PromptChoice
 from vgmdb_client import (
     Client,
     CloudflareChallengeError,
@@ -26,6 +26,7 @@ from beetsplug.vgmdb.compat import (
     Distance,
     MetadataSourcePlugin,
     Proposal,
+    PromptChoice,
     add_candidate,
     recommendation,
     string_dist,
@@ -92,6 +93,11 @@ class VGMdbPlugin(MetadataSourcePlugin):
             }
         )
         self.config["enrich"]["llm"]["api_key"].redact = True
+        # beets 2.8 no longer ships a "source" distance-weight key by default (it was
+        # renamed to "data_source" and is now applied automatically by the metadata
+        # plugin framework). Register it as a default so track_distance/album_distance
+        # can add a "source" penalty the way v1 beets metadata source plugins did.
+        beets_config["match"]["distance_weights"].add({"source": 1.0})
         self.source_weight = self.config["source_weight"].as_number()
         self.prefs = MappingPrefs(
             lang_priority=tuple(_split_csv(self.config["lang_priority"].get())),
@@ -192,13 +198,101 @@ class VGMdbPlugin(MetadataSourcePlugin):
     def item_candidates(self, item, artist, title):
         return []
 
-    def candidates(self, items, artist, album, va_likely):
-        return []  # replaced in Task 8
+    # ---- search / candidates ----
 
-    # ---- commands / events (candidates and distances arrive in Task 8) ----
+    def sanitize(self, title: str) -> str:
+        """Drop punctuation and CD/disc markers that poison vgmdb search."""
+        clean = re.sub(r"(?u)\W+", " ", title)
+        clean = re.sub(r"(?i)\b(CD|disc)\s*\d+", "", clean)
+        self._log.debug("title sanitized: {} -> {}", title, clean)
+        return clean.strip()
+
+    def _format_queries(self, album: str) -> list[str]:
+        return [query for query in (self.sanitize(part) for part in album.split(" -")) if query]
+
+    def _search(self, query: str, limit: int):
+        if limit <= 0:
+            return []
+        try:
+            hits = self._get_client().search(query).albums
+        except VgmdbClientError as exc:
+            self._log_client_error(exc, f"search {query!r}")
+            return []
+        infos = []
+        for hit in hits[:limit]:
+            info = self.album_for_id(str(hit.id))
+            if info is not None:
+                infos.append(info)
+        return infos
+
+    def candidates(self, items, artist, album, va_likely, extra_tags=None):
+        if not self.config["autosearch"].get(bool):
+            return []
+        limit = self.config["max_candidates"].get(int)
+        results = []
+        seen = set()
+        for query in self._format_queries(album):
+            for info in self._search(query, limit - len(results)):
+                if info.album_id not in seen:
+                    seen.add(info.album_id)
+                    results.append(info)
+            if len(results) >= limit:
+                break
+        return results
+
+    # ---- distances ----
+
+    def track_distance(self, item, info) -> Distance:
+        dist = Distance()
+        if info.data_source == DATA_SOURCE:
+            min_dist = 1.0
+            for key, value in info.items():
+                if key.startswith("vgmdb_track_name") and value:
+                    min_dist = min(min_dist, string_dist(item.title, value))
+            dist.add("track_title", min_dist)
+            dist.add("source", self.source_weight)
+        return dist
+
+    def album_distance(self, items, album_info, mapping) -> Distance:
+        dist = Distance()
+        if album_info.data_source == DATA_SOURCE:
+            dist.add("source", self.source_weight)
+        return dist
+
+    # ---- interactive prompt choices ----
+
+    def before_choose_candidate_event(self, session, task):
+        if task.is_album:
+            return [
+                PromptChoice("v", "type Vgmdb id", self.insert_manual_id),
+                PromptChoice("q", "type vgmdb Query", self.custom_query),
+            ]
+        return None
+
+    def insert_manual_id(self, session, task):
+        search_id = ui.input_("Enter VGMdb album id:").strip()
+        info = self.album_for_id(search_id)
+        if info is None:
+            self._log.error("no vgmdb album for id {}", search_id)
+            return None
+        return self._proposal_for(task, [info])
+
+    def custom_query(self, session, task):
+        query = ui.input_("Enter VGMdb search query:").strip()
+        infos = self._search(query, self.config["max_candidates"].get(int))
+        if not infos:
+            self._log.warning("no vgmdb results for {!r}", query)
+            return None
+        return self._proposal_for(task, infos)
+
+    def _proposal_for(self, task, infos):
+        candidates = {}
+        for info in infos:
+            add_candidate(task.items, candidates, info)
+        matches = list(candidates.values())
+        return Proposal(matches, recommendation(matches))
+
+    # ---- commands ----
 
     def commands(self):
         return [auth.auth_command(self)]
-
-    def before_choose_candidate_event(self, session, task):
-        return None  # replaced in Task 8

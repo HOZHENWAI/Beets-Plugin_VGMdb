@@ -10,6 +10,11 @@ try:  # newer beets 2.x (beets.plugins.MetadataSourcePlugin was removed in 2.8)
 except ImportError:  # older beets 2.x
     from beets.plugins import MetadataSourcePlugin
 
+try:  # newer beets 2.x
+    from beets.util import PromptChoice
+except ImportError:  # older beets 2.x
+    from beets.ui.commands import PromptChoice
+
 # Private but shape-stable across 2.x; the CI matrix guards against drift.
 from beets.autotag.match import Proposal
 from beets.autotag.match import _add_candidate as add_candidate
@@ -19,6 +24,7 @@ __all__ = [
     "Distance",
     "MetadataSourcePlugin",
     "Proposal",
+    "PromptChoice",
     "add_candidate",
     "recommendation",
     "string_dist",
