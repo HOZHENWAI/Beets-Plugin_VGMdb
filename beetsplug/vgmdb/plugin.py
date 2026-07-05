@@ -28,6 +28,8 @@ from beetsplug.vgmdb.compat import (
     Proposal,
     PromptChoice,
     add_candidate,
+    config_sources_snapshot,
+    override_base_default,
     recommendation,
     string_dist,
 )
@@ -76,7 +78,12 @@ class VGMdbPlugin(MetadataSourcePlugin):
     data_source = DATA_SOURCE
 
     def __init__(self):
+        # Snapshot config sources before super().__init__ so we can strip any
+        # base-class-seeded source_weight default (beets 2.4) and let our own
+        # default below win; see compat.override_base_default.
+        config_snapshot = config_sources_snapshot(beets_config)
         super().__init__(name="vgmdb")
+        override_base_default(self.config, config_snapshot, "source_weight")
         self.config.add(
             {
                 "source_weight": 0.0,

@@ -5,10 +5,20 @@ try:  # newer beets 2.x
 except ImportError:  # older beets 2.x
     from beets.autotag.hooks import Distance, string_dist
 
-try:  # newer beets 2.x (beets.plugins.MetadataSourcePlugin was removed in 2.8)
+try:  # beets 2.4+ ships the redesigned metadata-source base class here
     from beets.metadata_plugins import MetadataSourcePlugin
-except ImportError:  # older beets 2.x
-    from beets.plugins import MetadataSourcePlugin
+except ImportError:  # beets 2.0: no beets.metadata_plugins module at all
+    # beets 2.0's own ``beets.plugins.MetadataSourcePlugin`` is the old
+    # spotify-style ABC (abstract ``id_regex``/``search_url``/``album_url``/
+    # ``track_url``/``_search_api``) which this plugin deliberately does not
+    # implement -- it drives vgmdb-client directly instead of beets' generic
+    # REST search helper. Pre-metadata_plugins beets dispatches the
+    # source-plugin hooks this plugin *does* define (``candidates``,
+    # ``album_for_id``, ``track_for_id``, ``item_candidates``,
+    # ``track_distance``, ``album_distance``) by duck-typing every loaded
+    # plugin, so a plain ``BeetsPlugin`` base satisfies dispatch without the
+    # ABC contract (this is how the v1 plugin worked).
+    from beets.plugins import BeetsPlugin as MetadataSourcePlugin
 
 try:  # newer beets 2.x
     from beets.util import PromptChoice
@@ -63,13 +73,54 @@ def ensure_legacy_credit_fields(track):
             dict.__setitem__(track, field, None)
 
 
+def config_sources_snapshot(root_config):
+    """Identity snapshot of a beets root config's current sources.
+
+    Pair with :func:`override_base_default`: capture this *before* a plugin's
+    ``super().__init__()`` so the override can tell which config sources the
+    base class added (source-weight defaults, etc.) from those that pre-existed
+    (genuine user config and CLI/test overrides).
+    """
+    ids = set(map(id, root_config.sources))
+    ids.update(map(id, getattr(root_config, "_lazy_suffix", ())))
+    return ids
+
+
+def override_base_default(plugin_config, snapshot, field):
+    """Drop a base-class-seeded default for *field* so the plugin's own wins.
+
+    beets 2.4's ``MetadataSourcePlugin.__init__`` pre-seeds ``source_weight:
+    0.5`` before the plugin can register its own default. confuse resolves that
+    earlier-added default ahead of one the plugin adds afterward, so a plain
+    ``config.add`` cannot override it. Remove *field* from exactly the config
+    sources the base added since *snapshot* -- leaving genuine user
+    configuration (which pre-dates the snapshot) untouched -- so the plugin's
+    subsequent ``config.add`` default governs while a real user override still
+    wins.
+
+    A no-op on beets 2.8+ (its base class no longer seeds ``source_weight``)
+    and on beets 2.0 (a plain ``BeetsPlugin`` base seeds nothing).
+    """
+    key = plugin_config.key
+    root = plugin_config.root()
+    for bucket in (root.sources, getattr(root, "_lazy_suffix", [])):
+        for source in bucket:
+            if id(source) in snapshot:
+                continue
+            section = source.get(key) if hasattr(source, "get") else None
+            if isinstance(section, dict) and field in section:
+                del section[field]
+
+
 __all__ = [
     "Distance",
     "MetadataSourcePlugin",
     "Proposal",
     "PromptChoice",
     "add_candidate",
+    "config_sources_snapshot",
     "ensure_legacy_credit_fields",
+    "override_base_default",
     "recommendation",
     "set_track_credit",
     "string_dist",
