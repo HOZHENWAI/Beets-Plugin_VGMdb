@@ -61,3 +61,8 @@ target-version = ["py310"]
 [tool.pylint.messages_control]
 max-line-length = 100
 max-module-lines = 500
+disable = [
+    "unused-argument",            # beets plugin hook signatures are fixed by the API
+    "too-many-arguments",         # ditto (hooks) + keyword-only mapping helpers
+    "too-many-positional-arguments",
+]

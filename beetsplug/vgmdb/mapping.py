@@ -78,6 +78,7 @@ def track_to_track_info(
     data_url,
     prefs,
 ) -> TrackInfo:
+    """A vgmdb-client track as a beets TrackInfo, positioned within its medium."""
     names = {
         f"vgmdb_track_name_{attr_lang_code(label)}": value
         for label, value in track.titles.all.items()
@@ -143,6 +144,7 @@ def album_to_album_info(
     prefs: MappingPrefs,
     enrichment: AlbumEnrichment | None = None,
 ) -> AlbumInfo:
+    """A vgmdb-client Album (plus optional enrichment) as a beets AlbumInfo with tracks."""
     data_url = album.link or f"https://vgmdb.net/album/{album.id}"
     tracks: list[TrackInfo] = []
     index = 0

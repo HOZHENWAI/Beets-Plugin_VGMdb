@@ -23,6 +23,7 @@ VALIDATION_ALBUM_ID = 4
 
 
 def default_credentials_path() -> Path:
+    """The default `vgmdb_credentials.json` path inside the beets config dir."""
     return Path(beets.config.config_dir()) / "vgmdb_credentials.json"
 
 
@@ -36,6 +37,7 @@ def load_credentials(path: Path) -> Credentials | None:
 
 
 def save_credentials(path: Path, credentials: Credentials) -> None:
+    """Write `credentials` to `path` as JSON, creating parents and locking down permissions."""
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "cf_clearance": credentials.cf_clearance,
@@ -57,6 +59,7 @@ def validate_credentials(credentials: Credentials) -> None:
 def store_credentials_from_curl(
     curl_text: str, path: Path, validate=validate_credentials
 ) -> Credentials:
+    """Parse, validate, and persist credentials from a 'Copy as cURL' paste; returns them."""
     try:
         credentials = Credentials.from_curl(curl_text)
     except CurlParseError as exc:

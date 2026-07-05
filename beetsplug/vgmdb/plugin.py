@@ -75,6 +75,8 @@ def parse_roles(raw: str) -> tuple[Role, ...]:
 
 
 class VGMdbPlugin(MetadataSourcePlugin):
+    """Beets metadata-source plugin that searches and maps vgmdb.net album data."""
+
     data_source = DATA_SOURCE
 
     def __init__(self):
@@ -117,6 +119,7 @@ class VGMdbPlugin(MetadataSourcePlugin):
 
     @property
     def credentials_path(self) -> Path:
+        """The configured credentials file path, or the default when unset."""
         configured = self.config["credentials_file"].get()
         if configured:
             return Path(str(configured)).expanduser()
@@ -250,6 +253,7 @@ class VGMdbPlugin(MetadataSourcePlugin):
     # ---- distances ----
 
     def track_distance(self, item, info) -> Distance:
+        """Distance between `item` and a vgmdb `info`, based on title match and source weight."""
         dist = Distance()
         if info.data_source == DATA_SOURCE:
             min_dist = 1.0
@@ -261,6 +265,7 @@ class VGMdbPlugin(MetadataSourcePlugin):
         return dist
 
     def album_distance(self, items, album_info, mapping) -> Distance:
+        """Distance for `album_info`, adding the configured source weight for vgmdb matches."""
         dist = Distance()
         if album_info.data_source == DATA_SOURCE:
             dist.add("source", self.source_weight)
@@ -269,6 +274,7 @@ class VGMdbPlugin(MetadataSourcePlugin):
     # ---- interactive prompt choices ----
 
     def before_choose_candidate_event(self, session, task):
+        """Extra import prompt choices (manual id / custom query) offered for album tasks."""
         if task.is_album:
             return [
                 PromptChoice("v", "type Vgmdb id", self.insert_manual_id),
@@ -277,6 +283,7 @@ class VGMdbPlugin(MetadataSourcePlugin):
         return None
 
     def insert_manual_id(self, session, task):
+        """Prompt for a vgmdb album id and build a match proposal from it."""
         search_id = ui.input_("Enter VGMdb album id:").strip()
         info = self.album_for_id(search_id)
         if info is None:
@@ -285,6 +292,7 @@ class VGMdbPlugin(MetadataSourcePlugin):
         return self._proposal_for(task, [info])
 
     def custom_query(self, session, task):
+        """Prompt for a free-text vgmdb search query and build a match proposal from it."""
         query = ui.input_("Enter VGMdb search query:").strip()
         infos = self._search(query, self.config["max_candidates"].get(int))
         if not infos:
