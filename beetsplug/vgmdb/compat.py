@@ -26,34 +26,55 @@ except ImportError:  # older beets 2.x
     from beets.ui.commands import PromptChoice
 
 # Private but shape-stable across 2.x; the CI matrix guards against drift.
+from beets.autotag.hooks import TrackInfo
 from beets.autotag.match import Proposal
 from beets.autotag.match import _add_candidate as add_candidate
 from beets.autotag.match import _recommendation as recommendation
 
 
-def set_track_credit(track, field, value):
+def set_track_credit(track, field, names):
     """Set a legacy singular ``TrackInfo`` credit field (composer/arranger/lyricist).
 
-    Beets 2.0-2.8 store ``composer``/``arranger``/``lyricist`` as plain singular
-    fields, so ``track.<field> = value`` and a later ``track.<field>`` read both
-    work as expected. Later beets releases redirect that assignment into the
-    corresponding plural list field (``track.<field>s``) via
-    ``Info.__setitem__``'s legacy-to-list mapping and never store the singular
-    key, so a subsequent ``track.<field>`` read raises ``AttributeError``.
+    *names* is the list of credited artist names for *field* (already
+    resolved to strings, in credit order). Beets 2.0-2.8 store
+    ``composer``/``arranger``/``lyricist`` as plain singular fields holding a
+    single comma-joined string, so ``track.<field> = ",".join(names)`` and a
+    later ``track.<field>`` read both work as expected. Later beets releases
+    redirect that assignment into the corresponding plural list field
+    (``track.<field>s``) via ``Info.__setitem__``'s legacy-to-list mapping and
+    never store the singular key, so a subsequent ``track.<field>`` read
+    raises ``AttributeError``.
 
-    Storing the singular key directly (bypassing that redirect, since
-    ``TrackInfo`` is a plain ``dict`` subclass under the hood) keeps reads
-    working across the whole 2.x range, and mirroring the value into the
-    plural list field -- when the instance defines one -- keeps beets' own
-    consumers (importer, tag writers) working under the new field name too.
+    Storing the joined string under the singular key directly (bypassing that
+    redirect, since ``TrackInfo`` is a plain ``dict`` subclass under the hood)
+    keeps reads working across the whole 2.x range, and mirroring the
+    *un-joined* ``names`` list into the plural list field -- when the instance
+    defines one -- keeps beets' own consumers (importer, tag writers) from
+    collapsing multiple credited artists into a single joined-string credit
+    under the new field name.
     """
+    names = list(names)
+    value = ",".join(names)
     dict.__setitem__(track, field, value)
     list_field = f"{field}s"
     if list_field in track:
-        dict.__setitem__(track, list_field, [value] if value else [])
+        dict.__setitem__(track, list_field, names if value else [])
 
 
 LEGACY_CREDIT_FIELDS = ("composer", "arranger", "lyricist")
+
+
+def plural_credit_fields_present() -> bool:
+    """Whether the running beets' ``TrackInfo`` exposes plural credit list fields.
+
+    Beets releases that redirect ``composer``/``arranger``/``lyricist``
+    assignments into ``composers``/``arrangers``/``lyricists`` (see
+    :func:`set_track_credit`) always seed those plural keys on a freshly
+    built ``TrackInfo``, even when unset (``None``). Probing a fresh instance
+    is a cheap, version-agnostic way to feature-detect this without
+    hardcoding a beets version number.
+    """
+    return f"{LEGACY_CREDIT_FIELDS[0]}s" in TrackInfo()
 
 
 def ensure_legacy_credit_fields(track):
@@ -121,6 +142,7 @@ __all__ = [
     "config_sources_snapshot",
     "ensure_legacy_credit_fields",
     "override_base_default",
+    "plural_credit_fields_present",
     "recommendation",
     "set_track_credit",
     "string_dist",

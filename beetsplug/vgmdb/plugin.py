@@ -106,7 +106,11 @@ class VGMdbPlugin(MetadataSourcePlugin):
         # renamed to "data_source" and is now applied automatically by the metadata
         # plugin framework). Register it as a default so track_distance/album_distance
         # can add a "source" penalty the way v1 beets metadata source plugins did.
-        beets_config["match"]["distance_weights"].add({"source": 1.0})
+        # Guarded so repeated plugin instantiation (e.g. across tests) doesn't keep
+        # stacking redundant default config sources.
+        distance_weights = beets_config["match"]["distance_weights"]
+        if "source" not in distance_weights:
+            distance_weights.add({"source": 1.0})
         self.source_weight = self.config["source_weight"].as_number()
         self.prefs = MappingPrefs(
             lang_priority=tuple(_split_csv(self.config["lang_priority"].get())),

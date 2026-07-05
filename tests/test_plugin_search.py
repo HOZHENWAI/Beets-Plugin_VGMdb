@@ -59,6 +59,20 @@ def test_candidates_skips_unfetchable_hits():
     assert [info.album_id for info in results] == ["vgmdb-777"]
 
 
+def test_candidates_dedupes_across_split_queries():
+    plugin = make_plugin(autosearch=True)
+    album = load_album("album_full.json")
+    plugin._client = StubClient(
+        albums={777: album},
+        searches={
+            "Example Soundtrack": _search_results("Example Soundtrack", 777),
+            "Bonus": _search_results("Bonus", 777),
+        },
+    )
+    results = plugin.candidates([], "Taro Yamada", "Example Soundtrack -Bonus", False)
+    assert [info.album_id for info in results] == ["vgmdb-777"]
+
+
 def test_sanitize_strips_disc_markers():
     plugin = make_plugin()
     assert "disc" not in plugin.sanitize("Great Album Disc 2").lower()

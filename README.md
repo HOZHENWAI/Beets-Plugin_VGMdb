@@ -67,6 +67,12 @@ vgmdb:
 vocalist, lyricist, producer, engineer, mixing, mastering, director, conductor,
 artwork. v1-style plurals (`composers`) still work.
 
+> **Cost note:** with `autosearch: yes`, enrichment runs once per fetched
+> search candidate (up to `max_candidates` per album), not just for the album
+> you end up choosing. `enrich.backend: llm` can therefore issue several LLM
+> calls per imported album; `enrich.backend: rules` is cheap (no network
+> calls) and unaffected.
+
 During import two extra prompt choices appear for albums:
 `[V] type Vgmdb id` and `[Q] type vgmdb Query`.
 

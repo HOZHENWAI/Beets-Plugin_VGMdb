@@ -1,7 +1,9 @@
+import pytest
 from vgmdb_client import Credit, Role
 from vgmdb_client.enrich import AlbumEnrichment
 from vgmdb_client.models import ArtistRef
 
+from beetsplug.vgmdb.compat import plural_credit_fields_present
 from beetsplug.vgmdb.mapping import MappingPrefs, album_to_album_info
 from tests.util import load_album
 
@@ -29,6 +31,21 @@ def test_enrichment_fills_track_credit_fields():
     assert info.tracks[2].arranger == "Hanako Suzuki,Ken Tanaka"
     # untouched track keeps beets defaults
     assert info.tracks[1].composer is None
+
+
+@pytest.mark.skipif(
+    not plural_credit_fields_present(),
+    reason="running beets has no plural composer/arranger/lyricist fields",
+)
+def test_enrichment_mirrors_plural_credit_field():
+    album = load_album("album_full.json")
+    enrichment = AlbumEnrichment(
+        album_id=777,
+        track_credits={3: [_credit(Role.ARRANGER, "Hanako Suzuki", "Ken Tanaka")]},
+    )
+    info = album_to_album_info(album, MappingPrefs(), enrichment)
+    assert info.tracks[2].arranger == "Hanako Suzuki,Ken Tanaka"
+    assert info.tracks[2].arrangers == ["Hanako Suzuki", "Ken Tanaka"]
 
 
 def test_enrichment_ignores_unmapped_roles():

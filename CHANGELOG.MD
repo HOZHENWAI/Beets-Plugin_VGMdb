@@ -26,6 +26,9 @@ Known gaps:
   multi-language track-title distance is only effective on older beets; track
   titles are still selected by `lang_priority`, and `source_weight` works on
   all versions.
+- With `autosearch: yes`, enrichment runs for every fetched search candidate
+  (up to `max_candidates`), so `enrich.backend: llm` can incur several LLM
+  calls per imported album; `enrich.backend: rules` is unaffected.
 
 # Change Log
 All notable changes to this project will be documented in this file.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from beets.autotag.hooks import AlbumInfo, TrackInfo
@@ -44,7 +45,7 @@ def attr_lang_code(label: str) -> str:
     return LABEL_TO_CODE.get(label, re.sub(r"\W+", "_", label.strip().lower()))
 
 
-def pick_localized(text: LocalizedText | None, lang_priority) -> str | None:
+def pick_localized(text: LocalizedText | None, lang_priority: Sequence[str]) -> str | None:
     """The text in the first available preferred language, else vgmdb-client's default."""
     if text is None:
         return None
@@ -135,8 +136,12 @@ def apply_enrichment(tracks, enrichment, prefs) -> None:
             field = ROLE_TO_TRACK_FIELD.get(credit.role)
             if field is None or not credit.artists:
                 continue
-            names = [pick_localized(a.names, prefs.lang_priority) for a in credit.artists]
-            set_track_credit(track, field, ",".join(name for name in names if name))
+            names = [
+                name
+                for name in (pick_localized(a.names, prefs.lang_priority) for a in credit.artists)
+                if name
+            ]
+            set_track_credit(track, field, names)
 
 
 def album_to_album_info(
