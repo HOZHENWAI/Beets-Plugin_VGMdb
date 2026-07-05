@@ -1,4 +1,32 @@
 
+# 2.0.0
+
+Breaking:
+- Plugin renamed `VGMplug` -> `vgmdb` (`plugins: vgmdb`, config section `vgmdb:`).
+- vgmdb.info support removed; metadata now comes straight from vgmdb.net via
+  the `vgmdb-client` library. Config keys `baseurl`, `searchalbumsurl`,
+  `search_url`, `albumurl` removed.
+- Config keys renamed: `lang-priority` -> `lang_priority`,
+  `artist-priority` -> `artist_priority` (plural role names still accepted).
+- Python >= 3.10 required.
+
+New:
+- `beet vgmdb-auth`: store Cloudflare credentials from a browser cURL paste.
+- `max_candidates`, `transport.*` (timeout / min_interval / proxy) and
+  `enrich.*` (rule-based or LLM per-track credit extraction) options.
+- Fetch albums by VGMdb URL as well as numeric id / `vgmdb-<id>`.
+- Offline test suite and a beets 2.0/2.4/latest x Python 3.10-3.13 CI matrix.
+
+Known gaps:
+- `label`, `genre`, `media` temporarily unpopulated (pending vgmdb-client
+  publisher/category/media-format support).
+- The import prompt choices (`V`/`Q`) from v1 now actually work (v1 crashed on
+  missing imports).
+- On beets >= 2.5, core matching no longer calls per-plugin distance hooks, so
+  multi-language track-title distance is only effective on older beets; track
+  titles are still selected by `lang_priority`, and `source_weight` works on
+  all versions.
+
 # Change Log
 All notable changes to this project will be documented in this file.
  
