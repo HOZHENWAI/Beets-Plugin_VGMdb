@@ -15,21 +15,26 @@ def _load_vgmdb_plugin():
         beets.plugins.load_plugins(("vgmdb",))  # beets < 2.8
     except TypeError:
         beets.plugins.load_plugins()  # beets >= 2.8 reads config
-    plugin = next(
-        (p for p in beets.plugins.find_plugins() if p.name == "vgmdb"), None
-    )
+    plugin = next((p for p in beets.plugins.find_plugins() if p.name == "vgmdb"), None)
     assert plugin is not None, "beets did not load the vgmdb plugin"
     return plugin
 
 
 def _items():
     return [
-        Item(title="Opening", artist="Taro Yamada", album="Example Soundtrack",
-             track=1, length=90.0),
-        Item(title="Battle Theme", artist="Taro Yamada", album="Example Soundtrack",
-             track=2, length=225.0),
-        Item(title="Ending", artist="Taro Yamada", album="Example Soundtrack",
-             track=3, length=200.0),
+        Item(
+            title="Opening", artist="Taro Yamada", album="Example Soundtrack", track=1, length=90.0
+        ),
+        Item(
+            title="Battle Theme",
+            artist="Taro Yamada",
+            album="Example Soundtrack",
+            track=2,
+            length=225.0,
+        ),
+        Item(
+            title="Ending", artist="Taro Yamada", album="Example Soundtrack", track=3, length=200.0
+        ),
     ]
 
 

@@ -9,6 +9,8 @@ from beets.autotag.hooks import AlbumInfo, TrackInfo
 from vgmdb_client import Album, LocalizedText, Role
 from vgmdb_client.enrich import AlbumEnrichment
 
+from beetsplug.vgmdb.compat import ensure_legacy_credit_fields, set_track_credit
+
 DATA_SOURCE = "VGMdb"
 
 # vgmdb language labels <-> the language codes used in the beets config.
@@ -80,7 +82,7 @@ def track_to_track_info(
         f"vgmdb_track_name_{attr_lang_code(label)}": value
         for label, value in track.titles.all.items()
     }
-    return TrackInfo(
+    info = TrackInfo(
         title=pick_localized(track.titles, prefs.lang_priority),
         length=parse_track_length(track.length),
         index=index,
@@ -92,6 +94,8 @@ def track_to_track_info(
         data_url=data_url,
         **names,
     )
+    ensure_legacy_credit_fields(info)
+    return info
 
 
 def _artists_for_role(album: Album, role: Role) -> list:
@@ -131,7 +135,7 @@ def apply_enrichment(tracks, enrichment, prefs) -> None:
             if field is None or not credit.artists:
                 continue
             names = [pick_localized(a.names, prefs.lang_priority) for a in credit.artists]
-            setattr(track, field, ",".join(name for name in names if name))
+            set_track_credit(track, field, ",".join(name for name in names if name))
 
 
 def album_to_album_info(

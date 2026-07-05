@@ -10,9 +10,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def load_album(name: str) -> Album:
-    return Album.model_validate(
-        json.loads((FIXTURES / name).read_text(encoding="utf-8"))
-    )
+    return Album.model_validate(json.loads((FIXTURES / name).read_text(encoding="utf-8")))
 
 
 class StubClient:
